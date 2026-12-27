@@ -1,0 +1,7 @@
+name: "support-mode"
+displayName: "Support Mode"
+author: "FFW"
+description: "Turns your unit into a support unit: repair, rebuild, assist players, mine. Режим саппорта для вашего юнита."
+version: "1.0"
+minGameVersion: "160"
+hidden: true
