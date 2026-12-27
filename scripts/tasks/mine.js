@@ -59,7 +59,6 @@ exports.update = (unit, player) => {
 
     if(returning){
         unit.mineTile = null;
-        state.setStatus("deposit");
         move.to(unit, core.x, core.y, 100);
         sendTimer -= Time.delta;
         if(sendTimer <= 0 && unit.within(core.x, core.y, 180)){
@@ -75,7 +74,6 @@ exports.update = (unit, player) => {
 
     if(item == null){
         unit.mineTile = null;
-        state.setStatus("nomine");
         return;
     }
 
@@ -87,11 +85,9 @@ exports.update = (unit, player) => {
 
     if(ore == null){
         unit.mineTile = null;
-        state.setStatus("nomine");
         return;
     }
 
-    state.setStatus("mine", item.localizedName);
     let range = unit.type.mineRange;
     move.to(unit, ore.worldx(), ore.worldy(), range / 2);
     unit.mineTile = unit.validMine(ore) ? ore : null;

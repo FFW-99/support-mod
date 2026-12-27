@@ -1,5 +1,4 @@
 // Помощь: повторяем стройку ближайшего союзника. Если никто не строит, держимся рядом.
-const state = require("state");
 const move = require("move");
 const build = require("tasks/build");
 const SupportPlan = Packages.mindustry.entities.units.BuildPlan;
@@ -41,7 +40,6 @@ exports.update = unit => {
                 ? new SupportPlan(plan.x, plan.y)
                 : new SupportPlan(plan.x, plan.y, plan.rotation, plan.block, plan.config));
         }
-        state.setStatus("assist", found.builder.name);
         build.work(unit);
         return;
     }
@@ -50,9 +48,6 @@ exports.update = unit => {
 
     if(found.near != null){
         let other = found.near.unit();
-        state.setStatus("follow", found.near.name);
         move.to(unit, other.x, other.y, 60);
-    }else{
-        state.setStatus("noplayers");
     }
 };

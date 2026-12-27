@@ -4,7 +4,6 @@ const state = {
     task: "",
     mineAuto: true,
     mineItems: {},
-    status: "",
 
     load(){
         this.task = String(Core.settings.getString("support-task", ""));
@@ -42,12 +41,6 @@ const state = {
         this.mineAuto = !this.mineAuto;
         if(this.mineAuto) this.mineItems = {};
         this.save();
-    },
-
-    setStatus(key, arg){
-        this.status = arg === undefined
-            ? String(Core.bundle.get("support.status." + key))
-            : String(Core.bundle.format("support.status." + key, arg));
     }
 };
 

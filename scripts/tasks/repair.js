@@ -1,5 +1,4 @@
 // Ремонт: ближайшая повреждённая постройка своей команды.
-const state = require("state");
 const move = require("move");
 const SupportConstruct = Packages.mindustry.world.blocks.ConstructBlock.ConstructBuild;
 
@@ -32,12 +31,8 @@ exports.update = (unit, player) => {
         target = find(unit);
     }
 
-    if(target == null){
-        state.setStatus("norepair");
-        return;
-    }
+    if(target == null) return;
 
-    state.setStatus("repair");
     let range = unit.type.range;
     let dst = move.to(unit, target.x, target.y, range * 0.65);
 

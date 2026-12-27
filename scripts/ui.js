@@ -2,12 +2,18 @@ const state = require("state");
 const control = require("control");
 const abilities = require("abilities");
 
-const taskList = [
-    ["repair", "modeSurvival"],
-    ["rebuild", "hammer"],
-    ["assist", "players"],
-    ["mine", "production"]
+const SupportStats = Packages.mindustry.world.meta.StatValues;
+
+// задачи мода и команды игры, у которых берём значок и название
+const taskList = () => [
+    ["repair", UnitCommand.repairCommand],
+    ["rebuild", UnitCommand.rebuildCommand],
+    ["assist", UnitCommand.assistCommand],
+    ["mine", UnitCommand.mineCommand]
 ];
+
+// ширина блока меню строительства при масштабе 1
+const panelWidth = 322;
 
 function inGame(){
     return Vars.state.isGame() && !Vars.state.isEditor();
@@ -58,63 +64,91 @@ function buildItems(){
     }));
 }
 
-function addTask(panel, name, icon){
-    panel.button(Core.bundle.get("support." + name), Icon[icon], Styles.flatTogglet, 24, run(() => control.setTask(name)))
-        .size(220, 46).marginLeft(8).checked(boolf(b => state.task == name)).row();
+// кнопка как в меню командования: 50x50, 6 в ряд
+function iconButton(table, index, icon, tooltip, action, checked){
+    let cell = table.button(icon, Styles.clearNoneTogglei, run(action)).size(50).tooltip(tooltip, true);
+    if(checked != null) cell.checked(boolf(b => checked()));
+    if((index + 1) % 6 == 0) table.row();
 }
 
-function addItems(panel, unit){
-    panel.table(cons(t => {
-        let count = 0;
-        let add = cell => {
-            cell.size(44);
-            if(++count % 5 == 0) t.row();
-        };
-        add(t.button(Icon.settings, Styles.clearNoneTogglei, 28, run(() => state.toggleAuto()))
-            .checked(boolf(b => state.mineAuto)).tooltip(Core.bundle.get("support.auto")));
-        abilities.items(unit).forEach(item => {
-            add(t.button(new TextureRegionDrawable(item.uiIcon), Styles.clearNoneTogglei, 28, run(() => state.toggleItem(item)))
-                .checked(boolf(b => state.selected(item))).tooltip(item.localizedName));
+function addCommands(body, available){
+    body.table(cons(t => {
+        t.left();
+        available.forEach((task, i) => {
+            let name = task[0], command = task[1];
+            iconButton(t, i, Icon.icons.get(command.icon, Icon.cancel), command.localized(),
+                () => control.setTask(name), () => state.task == name);
         });
-    })).width(220).row();
+    })).fillX().padTop(4).left().row();
 }
 
-// панель справа снизу
+// нижний ряд: отмена (выход из режима) и, при добыче, выбор ресурсов
+function addStances(body, unit){
+    body.table(cons(t => {
+        t.left();
+        iconButton(t, 0, UnitStance.stop.getIcon(), Core.bundle.get("support.exit"), () => control.stop(), null);
+        if(state.task != "mine" || !abilities.mine(unit)) return;
+
+        iconButton(t, 1, UnitStance.mineAuto.getIcon(), UnitStance.mineAuto.localized(),
+            () => state.toggleAuto(), () => state.mineAuto);
+        abilities.items(unit).forEach((item, i) => {
+            let stance = ItemUnitStance.getByItem(item);
+            iconButton(t, i + 2, stance.getIcon(), stance.localized(),
+                () => state.toggleItem(item), () => state.selected(item));
+        });
+    })).fillX().padTop(4).left().row();
+}
+
+// панель справа снизу, копия меню командования юнитами
 function buildPanel(){
-    Vars.ui.hudGroup.fill(cons(t => {
-        t.name = "support-panel";
-        t.bottom().right();
-        t.visibility = boolp(() => state.active);
+    Vars.ui.hudGroup.fill(cons(full => {
+        full.name = "support-panel";
+        full.bottom().right();
+        full.visibility = boolp(() => state.active);
 
-        let shown = null;
-        t.table(Styles.black6, cons(panel => {
-            panel.margin(6);
-            panel.update(run(() => {
-                if(!state.active){
-                    shown = null;
-                    return;
-                }
-                let player = Vars.player;
-                let unit = player.dead() ? null : player.unit();
-                let available = unit == null ? [] : taskList.filter(task => abilities[task[0]](unit));
-                let key = unit == null ? "dead" : [
-                    String(unit.type.name), state.task,
-                    available.map(task => task[0]).join(","),
-                    abilities.items(unit).map(it => String(it.name)).join(",")
-                ].join("|");
-                if(key === shown) return;
-                shown = key;
+        full.table(cons(frame => {
+            frame.image().color(Pal.gray).height(4).growX().row();
 
-                panel.clearChildren();
-                panel.add(Core.bundle.get("support.title")).color(Pal.accent).padBottom(4).row();
-                available.forEach(task => {
-                    addTask(panel, task[0], task[1]);
-                    if(task[0] == "mine" && state.task == "mine") addItems(panel, unit);
-                });
-                panel.label(prov(() => state.status)).width(220).wrap().color(Color.lightGray).padTop(4).row();
-                panel.button(Core.bundle.get("support.exit"), Icon.cancel, Styles.flatt, 24, run(() => control.stop()))
-                    .size(220, 46).marginLeft(8).row();
-            }));
+            frame.table(Tex.pane2, cons(panel => {
+                panel.touchable = Touchable.enabled;
+                panel.add(Core.bundle.get("support.enable")).fill().center().labelAlign(Align.center).row();
+                panel.image().color(Pal.accent).growX().pad(20).padTop(0).padBottom(4).row();
+
+                let shown = null;
+                panel.table(cons(body => {
+                    body.left();
+                    body.update(run(() => {
+                        if(!state.active){
+                            shown = null;
+                            return;
+                        }
+                        let player = Vars.player;
+                        let unit = player.dead() ? null : player.unit();
+                        let available = unit == null ? [] : taskList().filter(task => abilities[task[0]](unit));
+                        let key = unit == null ? "dead" : [
+                            String(unit.type.name), state.task,
+                            available.map(task => task[0]).join(","),
+                            abilities.items(unit).map(it => String(it.name)).join(",")
+                        ].join("|");
+                        if(key === shown) return;
+                        shown = key;
+
+                        body.clearChildren();
+                        if(unit == null) return;
+
+                        body.table(cons(list => {
+                            list.left();
+                            list.add(SupportStats.stack(unit.type, 1)).pad(4).tooltip(unit.type.localizedName);
+                        })).growX().left().row();
+
+                        if(available.length > 0){
+                            addCommands(body, available);
+                            body.add(new Image(Tex.whiteui)).height(3).color(Pal.gray).pad(7).growX().row();
+                        }
+                        addStances(body, unit);
+                    }));
+                })).grow();
+            })).width(panelWidth);
         }));
     }));
 }

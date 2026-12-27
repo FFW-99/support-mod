@@ -99,10 +99,7 @@ const control = {
         }
 
         let player = Vars.player;
-        if(player.dead()){
-            state.setStatus("dead");
-            return;
-        }
+        if(player.dead()) return;
 
         let unit = player.unit();
         camTarget.set(unit.x, unit.y);
@@ -113,16 +110,13 @@ const control = {
         player.shooting = false;
         player.boosting = unit.type.canBoost && unit.floorOn().isDeep();
 
-        if(state.task == ""){
-            state.setStatus("off");
-        }else if(!abilities[state.task](unit)){
-            state.setStatus("cant");
-            unit.mineTile = null;
-        }else if(unit.closestCore() == null){
-            state.setStatus("nocore");
-        }else{
-            Vars.control.input.isBuilding = true;
-            tasks[state.task].update(unit, player);
+        if(state.task != ""){
+            if(!abilities[state.task](unit)){
+                unit.mineTile = null;
+            }else if(unit.closestCore() != null){
+                Vars.control.input.isBuilding = true;
+                tasks[state.task].update(unit, player);
+            }
         }
 
         if(!player.shooting) unit.controlWeapons(false, false);
