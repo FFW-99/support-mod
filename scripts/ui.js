@@ -66,7 +66,9 @@ function buildItems(){
 
 // кнопка как в меню командования: 50x50, 6 в ряд
 function iconButton(table, index, icon, tooltip, action, checked){
-    let cell = table.button(icon, Styles.clearNoneTogglei, run(action)).size(50).tooltip(tooltip, true);
+    // переключатель только там, где есть состояние; крестик обычная кнопка и не остаётся выделенным
+    let style = checked == null ? Styles.clearNonei : Styles.clearNoneTogglei;
+    let cell = table.button(icon, style, run(action)).size(50).tooltip(tooltip, true);
     if(checked != null) cell.checked(boolf(b => checked()));
     if((index + 1) % 6 == 0) table.row();
 }
