@@ -1,5 +1,6 @@
 const state = require("state");
 const abilities = require("abilities");
+const move = require("move");
 const tasks = {
     repair: require("tasks/repair"),
     rebuild: require("tasks/rebuild"),
@@ -23,6 +24,9 @@ function release(){
     unit.mineTile = null;
     unit.clearBuilding();
     unit.controlWeapons(false, false);
+    move.stop(unit);
+    // на телефоне юнит летит за камерой, поэтому ставим её ровно на него
+    Core.camera.position.set(unit.x, unit.y);
 }
 
 // кнопки телефона (стройка, "командовать") живут отдельно от остального интерфейса
@@ -109,6 +113,7 @@ const control = {
 
         player.shooting = false;
         player.boosting = unit.type.canBoost && unit.floorOn().isDeep();
+        move.begin();
 
         if(state.task != ""){
             if(!abilities[state.task](unit)){
@@ -119,6 +124,7 @@ const control = {
             }
         }
 
+        move.finish(unit);
         if(!player.shooting) unit.controlWeapons(false, false);
     }
 };
